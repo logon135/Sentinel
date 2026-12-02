@@ -1,1 +1,0 @@
-{"ts": "2026-12-02 17:39:10", "alerts": ["MED: X-Defense-* 调试头在线（生产需关闭）"], "alive": true, "products": 60, "browser_sample": "429/BLOCK", "script_sample": "429/BLOCK", "round_stats": {"smoke-s1": {"BLOCK": 103, "PASS": 29}, "train-disc": {"BLOCK": 1536, "CHALLENGE": 25, "PASS": 2244}}}

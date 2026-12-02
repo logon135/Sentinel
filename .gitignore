@@ -43,6 +43,7 @@ data/rounds.db
 data/*.db
 data/reports/
 data/model/
+data/watch/
 logs/
 reports/
 
