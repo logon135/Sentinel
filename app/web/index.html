@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel · 反爬风控体检</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm0 2.2 6 2.2v4.6c0 4-2.6 7.9-6 9.1-3.4-1.2-6-5.1-6-9.1V6.4l6-2.2z"/>
+          <path fill="currentColor" d="m10.6 13.4-1.8-1.8-1.2 1.2 3 3 5.8-5.8-1.2-1.2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">Sentinel</div>
+        <div class="brand-sub">Anti-Crawl Auditor</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav">
+      <a href="#/dashboard" data-view="dashboard" class="nav-item active">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span>仪表盘</span>
+      </a>
+      <a href="#/scan" data-view="scan" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg>
+        <span>目标扫描</span>
+      </a>
+      <a href="#/findings" data-view="findings" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 1 21h22L12 2zm0 4 7.5 13h-15L12 6zm-1 4v4h2v-4h-2zm0 6v2h2v-2h-2z"/></svg>
+        <span>发现</span>
+      </a>
+      <a href="#/arena" data-view="arena" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 2 3 6l4 4V8h5V6H7V2zm10 0v4h-5v2h5v2l4-4-4-4zM3 22l4-4v-2H2v2l1 4zm18 0 1-4v-2h-5v2l4 4z"/></svg>
+        <span>攻防对抗</span>
+      </a>
+      <a href="#/train" data-view="train" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 4 7v10l8 4 8-4V7l-8-4zm0 2.2 5.5 2.7L12 10.6 6.5 7.9 12 5.2zM6 9.6l5 2.5v6.1l-5-2.5V9.6zm7 8.6v-6.1l5-2.5v6.1l-5 2.5z"/></svg>
+        <span>模型训练</span>
+      </a>
+      <a href="#/reports" data-view="reports" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 13h8v2H8v-2zm0 4h8v2H8v-2z"/></svg>
+        <span>报告中心</span>
+      </a>
+      <a href="#/settings" data-view="settings" class="nav-item">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.3 7.3 0 0 0-1.7-1L15 3H9l-.3 2.6c-.6.2-1.2.6-1.7 1l-2.4-1-2 3.4L4.6 11a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1c.5.4 1.1.8 1.7 1L9 21h6l.3-2.6c.6-.2 1.2-.6 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
+        <span>设置</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="status-dot" id="conn-dot"></div>
+      <span id="conn-text">连接中…</span>
+      <span class="ver" id="ver-text">v1.0</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="tb-title" id="page-title">仪表盘</div>
+      <div class="tb-right">
+        <div class="pill" id="model-pill">模型加载中…</div>
+      </div>
+    </header>
+    <section class="view" id="view"></section>
+  </main>
+
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

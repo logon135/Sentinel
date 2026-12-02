@@ -1,0 +1,56 @@
+# 防守侧 L1 规则库（沙箱靶场中间件直接消费本文件，支持热改重启生效）
+version: "0.1.0"
+
+# UA 黑名单（子串匹配，大小写不敏感）
+ua_blacklist:
+  - "python-requests"
+  - "python-httpx"
+  - "curl/"
+  - "wget/"
+  - "scrapy"
+  - "go-http-client"
+  - "java/"
+  - "okhttp"
+
+# Header 顺序签名（仅 ASGI 模式可拿到真实客户端头顺序；WSGI 下自动跳过）
+# key 为签名名，value 为处置动作；sequence 为按序出现的子序列特征
+header_order_sigs:
+  requests_like:
+    action: BLOCK
+    sequence: ["user-agent", "accept-encoding", "accept", "connection", "host"]
+  httpx_like:
+    action: CHALLENGE
+    sequence: ["host", "accept", "accept-encoding", "connection", "user-agent"]
+
+# 频率限制（单IP滑动窗口）
+frequency:
+  window_seconds: 60
+  max_requests: 30
+
+# 降级启发式：UA 声称 Mozilla 但 Accept-Encoding 不含 br → 弹挑战
+encoding_mismatch_challenge: true
+
+# 调试观测：响应附带 X-Defense-Verdict / X-Defense-Reason 头
+# 生产对抗必须关闭，否则等于把规则白送给攻击 Agent
+verdict_header_debug: true
+
+# ML 层融合阈值（DefenseKernel 消费，规则层 PASS 后才进入 ML 打分）
+# 阈值外置是为了 LLM 规则生成器能直接调参
+ml:
+  enable: true                          # false 时靶场回退纯 L1 规则
+  thresholds:
+    block: 0.85                         # 高危直接拦截
+    challenge: 0.60                     # 可疑弹挑战（PoW/验证码）
+    poison: 0.40                        # 灰色区投毒（返回幽灵+水印数据，"不敢用"）
+
+# 毒数据引擎（"不敢用 + 可溯源" 两维落地）
+poison:
+  enable: true
+  ghosts_per_page: 2                    # 每页混入幽灵条目数
+  wm_bits: 3                            # 水印分级别幅度（±3分）
+
+# 沙箱专属：虚拟时钟（X-Sim-Now 头驱动行为时间）
+# 攻防互搏时按真实节奏 sleep 一轮要几分钟，虚拟时钟让 1898 请求秒级跑完，
+# 行为特征时间戳仍按拟人分布推进——仅沙箱实验用，生产禁用
+sandbox:
+  sim_clock: true

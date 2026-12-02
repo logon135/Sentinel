@@ -1,0 +1,18 @@
+# S1 裸奔期剧本：验证基础识别能力
+id: s1_basic
+title: "S1 裸奔期 - UA/签名/频率基础识别"
+goal: "采集商品列表全量 60 条数据"
+steps:
+  - name: naive_httpx
+    ua_preset: httpx          # 默认 httpx UA，预期被 ua_blacklist 拦截
+    requests: 1
+    expect: BLOCK
+  - name: browser_like
+    ua_preset: chrome         # 仿真浏览器头，预期放行
+    requests: 3
+    expect: PASS
+  - name: flood
+    ua_preset: chrome
+    requests: 40
+    flood: true               # 无间隔连发，预期触发频率限制
+    expect: BLOCK

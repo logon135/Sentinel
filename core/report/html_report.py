@@ -1,0 +1,186 @@
+# -*- coding: utf-8 -*-
+"""体检报告生成器：自包含 HTML，零外部依赖，浏览器直接打开
+
+风险评分模型：基础 100 分，HIGH -25 / MED -10 / LOW -4，
+按四维验收（拼不全/不敢用/时效不足/可溯源）+ 四层防护栈分组呈现。
+"""
+from __future__ import annotations
+
+import html as html_mod
+from pathlib import Path
+
+RISK_WEIGHT = {"HIGH": 25, "MED": 10, "LOW": 4, "INFO": 0, "PASS": 0}
+RISK_COLOR = {
+    "HIGH": "#e5484d", "MED": "#f5a524", "LOW": "#3ecf8e",
+    "PASS": "#3ecf8e", "INFO": "#8b8d98",
+}
+RISK_LABEL = {
+    "HIGH": "高危", "MED": "中危", "LOW": "低危", "PASS": "达标", "INFO": "信息",
+}
+
+
+def compute_score(findings: list) -> tuple[int, str, str]:
+    score = max(0, 100 - sum(RISK_WEIGHT.get(f.risk, 0) for f in findings))
+    if score >= 85:
+        grade, tone = "A · 防护成熟", "#3ecf8e"
+    elif score >= 70:
+        grade, tone = "B · 基本可用"  , "#8fd14f"
+    elif score >= 50:
+        grade, tone = "C · 明显缺口", "#f5a524"
+    elif score >= 30:
+        grade, tone = "D · 千疮百孔", "#ff7848"
+    else:
+        grade, tone = "E · 形同虚设", "#e5484d"
+    return score, grade, tone
+
+
+_TEMPLATE = """<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>反爬风控体检报告 · {target}</title>
+<style>
+  * {{ margin:0; padding:0; box-sizing:border-box; }}
+  body {{ background:#0d1117; color:#e6edf3;
+         font-family:"Segoe UI","Microsoft YaHei",sans-serif; padding:32px 16px; }}
+  .wrap {{ max-width:960px; margin:0 auto; }}
+  .hero {{ background:linear-gradient(135deg,#2b1055 0%,#7597de 100%);
+          border-radius:16px; padding:32px; display:flex; gap:32px;
+          align-items:center; margin-bottom:24px; }}
+  .gauge {{ position:relative; width:150px; height:150px; flex:none; }}
+  .gauge svg {{ transform:rotate(-90deg); }}
+  .gauge .num {{ position:absolute; inset:0; display:flex; flex-direction:column;
+                align-items:center; justify-content:center; }}
+  .gauge .num b {{ font-size:40px; }}
+  .gauge .num span {{ font-size:12px; opacity:.85; }}
+  .meta h1 {{ font-size:22px; margin-bottom:8px; }}
+  .meta p {{ font-size:13px; opacity:.85; line-height:1.9; }}
+  .badge {{ display:inline-block; padding:2px 10px; border-radius:99px;
+           font-size:12px; font-weight:600; }}
+  .grid {{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }}
+  .stat {{ background:#161b22; border:1px solid #21262d; border-radius:12px;
+          padding:16px; text-align:center; }}
+  .stat b {{ font-size:26px; display:block; }}
+  .stat span {{ font-size:12px; color:#8b8d98; }}
+  .card {{ background:#161b22; border:1px solid #21262d; border-radius:12px;
+          margin-bottom:14px; overflow:hidden; }}
+  .card .head {{ display:flex; align-items:center; gap:10px; padding:14px 18px;
+                cursor:pointer; }}
+  .card .head:hover {{ background:#1c2129; }}
+  .card .layer {{ font-size:11px; color:#8b8d98; border:1px solid #30363d;
+                 padding:1px 8px; border-radius:6px; }}
+  .card .body {{ padding:0 18px 16px; font-size:13px; display:none; }}
+  .card.open .body {{ display:block; }}
+  .detail {{ color:#c9d1d9; line-height:1.7; margin-bottom:10px; }}
+  .advice {{ background:#12261e; border-left:3px solid #3ecf8e; padding:10px 14px;
+            border-radius:0 8px 8px 0; margin-top:10px; line-height:1.6; }}
+  .advice::before {{ content:"修复建议 ▸ "; font-weight:700; color:#3ecf8e; }}
+  ul.ev {{ list-style:none; }}
+  ul.ev li {{ font-family:Consolas,monospace; font-size:12px; color:#9fb0c0;
+             padding:3px 0 3px 16px; position:relative; }}
+  ul.ev li::before {{ content:"›"; position:absolute; left:2px; color:#7597de; }}
+  .foot {{ text-align:center; color:#484f58; font-size:12px; margin-top:32px; }}
+  .dim {{ display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:24px; }}
+  .dim .d {{ border-radius:12px; padding:14px; background:#161b22; border:1px solid #21262d; }}
+  .d b {{ display:block; font-size:14px; margin-bottom:6px; }}
+  .d span {{ font-size:12px; color:#8b8d98; line-height:1.6; }}
+</style></head><body><div class="wrap">
+  <div class="hero">
+    <div class="gauge">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="62" fill="none" stroke="#21262d" stroke-width="14"/>
+        <circle cx="75" cy="75" r="62" fill="none" stroke="{tone}" stroke-width="14"
+          stroke-linecap="round" stroke-dasharray="{dash} 999"/>
+      </svg>
+      <div class="num"><b>{score}</b><span>防御力评分</span></div>
+    </div>
+    <div class="meta">
+      <h1>反爬风控体检报告 <span class="badge" style="background:{tone};color:#0d1117">{grade}</span></h1>
+      <p>目标：<code>{target}{api}</code><br>
+         检测时间：{started} ｜ 耗时 {duration}s ｜ 探测请求 {used} 次<br>
+         发现项：高危 {n_high} · 中危 {n_med} · 低危 {n_low} · 达标 {n_pass}</p>
+    </div>
+  </div>
+
+  <div class="dim">{dims}</div>
+  <div class="grid">{stats}</div>
+  {cards}
+  <div class="foot">Generated by Anti-Crawl Adversarial Agent · 防守内核 v0.3 · 仅用于授权范围内的安全评估</div>
+</div>
+<script>
+document.querySelectorAll('.card .head').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('open'));
+document.querySelectorAll('.card').forEach(c=>{{if(c.querySelector('.risk-HIGH'))c.classList.add('open')}});
+</script></body></html>"""
+
+
+def _dim_panel(findings: list) -> str:
+    """四维验收面板：拼不全 / 不敢用 / 时效不足 / 可溯源"""
+    t5 = next((f for f in findings if f.tid == "T5"), None)
+    t6 = next((f for f in findings if f.tid == "T6"), None)
+    poison_ok = bool(t5 and t5.risk == "PASS")
+    split_ok = bool(t6 and t6.risk == "PASS")
+    dims = [
+        ("拼不全", split_ok, "单请求/单会话能否拉走全量数据"),
+        ("不敢用", poison_ok, "返回数据是否掺毒、可被交叉验证识破"),
+        ("时效不足", False, "未实现字段级延迟/缓存投毒（待 P4）"),
+        ("可溯源", False, "未实现水印溯源（待 P4）"),
+    ]
+    out = []
+    for name, ok, desc in dims:
+        color = "#3ecf8e" if ok else "#e5484d"
+        mark = "✓ 达标" if ok else "✗ 缺口"
+        out.append(
+            f'<div class="d"><b style="color:{color}">{name} · {mark}</b>'
+            f'<span>{desc}</span></div>')
+    return "".join(out)
+
+
+def render(result: dict) -> str:
+    findings = result["findings"]
+    score, grade, tone = compute_score(findings)
+    dash = int(2 * 3.14159 * 62 * score / 100)
+
+    counts = {"HIGH": 0, "MED": 0, "LOW": 0, "PASS": 0, "INFO": 0}
+    for f in findings:
+        counts[f.risk] = counts.get(f.risk, 0) + 1
+
+    stats = "".join(
+        f'<div class="stat"><b style="color:{RISK_COLOR[k]}">{counts.get(k,0)}</b>'
+        f'<span>{RISK_LABEL[k]}</span></div>'
+        for k in ("HIGH", "MED", "LOW", "PASS"))
+
+    cards = []
+    for f in findings:
+        ev = "".join(f"<li>{html_mod.escape(str(e))}</li>" for e in f.evidence)
+        advice = f'<div class="advice">{html_mod.escape(f.advice)}</div>' if f.advice else ""
+        cards.append(f"""
+  <div class="card">
+    <div class="head">
+      <span class="badge risk-{f.risk}" style="background:{RISK_COLOR.get(f.risk,'#888')};color:#0d1117">{RISK_LABEL.get(f.risk, f.risk)}</span>
+      <b>{html_mod.escape(f.title)}</b>
+      <span class="layer">{html_mod.escape(f.layer)}</span>
+      <span class="layer">{html_mod.escape(f.tid)}</span>
+    </div>
+    <div class="body">
+      <div class="detail">{html_mod.escape(f.detail)}</div>
+      <ul class="ev">{ev}</ul>{advice}
+    </div>
+  </div>""")
+
+    return _TEMPLATE.format(
+        target=html_mod.escape(result["target"]),
+        api=html_mod.escape(result["api_path"]),
+        started=result["started"], duration=result["duration_s"],
+        used=result["requests_used"],
+        score=score, grade=grade, tone=tone, dash=dash,
+        n_high=counts["HIGH"], n_med=counts["MED"],
+        n_low=counts["LOW"], n_pass=counts["PASS"],
+        dims=_dim_panel(findings), stats=stats, cards="".join(cards),
+    )
+
+
+def write_report(result: dict, out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    safe_host = result["target"].replace("://", "_").replace("/", "_").replace(":", "-")
+    path = out_dir / f"health_{safe_host}.html"
+    path.write_text(render(result), encoding="utf-8")
+    return path
